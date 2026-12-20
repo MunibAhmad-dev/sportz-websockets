@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import WebSocket from 'ws'
+import { networkOf } from '../src/live/network.js'
 import { comment, connect, numbers, serve, teams, until } from './helpers.js'
 
 test('a follower gets every event in order, and only from its own match', async t => {
@@ -158,4 +159,28 @@ test('closing the server asks clients to come back', async t => {
   const server = await serve(t), client = await connect(t, server)
   server.live.close()
   assert.deepEqual(await client.closed, { code: 1012, reason: 'restarting' })
+})
+
+test('addresses of one IPv6 network are counted together', async t => {
+  for (const [address, network] of [
+    ['203.0.113.7', '203.0.113.7'],
+    ['::ffff:203.0.113.7', '203.0.113.7'],
+    ['2001:db8:1:2:aaaa::1', '2001:db8:1:2::/64'],
+    ['2001:0db8:0001:0002:ffff:ffff:ffff:ffff', '2001:db8:1:2::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['fe80::1%eth0', 'fe80:0:0:0::/64'],
+    ['64:ff9b::192.0.2.1', '64:ff9b:0:0::/64'],
+    ['1:2:3:4:5:6:192.0.2.1', '1:2:3:4::/64'],
+    ['::1', '0:0:0:0::/64'],
+  ]) assert.equal(networkOf(address), network)
+
+  const server = await serve(t, { trustProxy: true, limits: { maxPerAddress: 2 } })
+  const from = address => new Promise(resolve => {
+    const ws = new WebSocket(`ws://127.0.0.1:${server.port}/live`, { headers: { 'x-forwarded-for': address } })
+    t.after(() => ws.terminate())
+    ws.on('open', () => resolve(101))
+    ws.on('unexpected-response', (req, res) => { resolve(res.statusCode); req.destroy() })
+    ws.on('error', () => {})
+  })
+  assert.deepEqual([await from('2001:db8::1'), await from('2001:db8::2'), await from('2001:db8::3'), await from('2001:db8:0:1::1')], [101, 101, 429, 101])
 })

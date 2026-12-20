@@ -16,7 +16,7 @@ export const limits = {
   keepEvents: 200,            // events per match kept in memory for clients that are behind
   maxMessageBytes: 1024,      // longest message a client may send
   maxConnections: 10_000,
-  maxPerAddress: 50,
+  maxPerAddress: 50,          // with IPv6, per network of 64 bits
   maxSubscriptions: 20,       // per connection
   messagesPerSecond: 5,
   messageBurst: 20,
