@@ -14,7 +14,15 @@ const line = new LiveLine(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${
     $('back').disabled = name !== 'cut'
   },
   subscribed(now, missed) {
+    // A server without a database starts counting again after a restart, so this number may belong to another match now.
+    const another = match && (now.seq < match.seq || now.home !== match.home || now.away !== match.away)
+    const nothingComing = now.seq <= match?.seq // otherwise its latest lines are already on their way
     show(now)
+    if (another) {
+      $('log').replaceChildren()
+      wasAway = false
+      if (nothingComing) return line.follow(now.id, recent(now))
+    }
     owed = wasAway ? missed : 0 // opening the page is not the same as having missed something
     received = 0
     wasAway = false
@@ -55,6 +63,7 @@ function row(kind, ...cells) {
   $('log').prepend(li)
   while ($('log').children.length > LINES) $('log').lastChild.remove()
 }
+const recent = now => Math.max(0, now.seq - 12)
 const write = e => row(e.kind, String(e.minute).padStart(2, ' '), e.text)
 const note = text => row('note', '', text)
 
@@ -65,7 +74,7 @@ async function findMatch() {
     if (newest && newest.id !== match?.id) {
       $('log').replaceChildren()
       match = newest
-      return line.follow(newest.id, Math.max(0, newest.seq - 12))
+      return line.follow(newest.id, recent(newest))
     }
     if (newest && newest.status !== 'finished') return
     if (!newest) $('clock').textContent = 'NO MATCH YET'
