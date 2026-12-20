@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import pg from 'pg'
-import { play } from '../match.js'
+import { play, sameAgain } from '../match.js'
 import { Refused } from '../refused.js'
 
 const CHANNEL = 'sportz_events'
@@ -115,20 +115,24 @@ export class PostgresStore extends EventEmitter {
     return toMatch(rows[0])
   }
 
-  async addEvent(id, input) {
+  async addEvent(id, input, key = null) {
     return this.#transaction(async db => {
       // The row lock makes two editors take turns, so numbers have no gaps and are committed in order.
       const { rows } = await db.query('select * from matches where id = $1 for update', [id])
       if (!rows.length) throw new Refused('no_such_match', `there is no match ${id}`, 404)
+      if (key !== null) { // the row lock also makes a retry wait for the request it repeats
+        const { rows: [first] } = await db.query('select * from events where match_id = $1 and key = $2', [id, key])
+        if (first) return sameAgain(toEvent(first), input)
+      }
       const { match, event } = play(toMatch(rows[0]), input)
       const { score } = match
       await db.query(
         'update matches set home_score = $2, away_score = $3, minute = $4, status = $5, seq = $6 where id = $1',
         [id, score.home, score.away, match.minute, match.status, match.seq])
       await db.query(
-        `insert into events (match_id, seq, kind, team, minute, text, home_score, away_score, status, at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [id, event.seq, event.kind, event.team, event.minute, event.text, score.home, score.away, event.status, event.at])
+        `insert into events (match_id, seq, kind, team, minute, text, home_score, away_score, status, at, key)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [id, event.seq, event.kind, event.team, event.minute, event.text, score.home, score.away, event.status, event.at, key])
       await db.query('select pg_notify($1, $2)', [CHANNEL, JSON.stringify(event)]) // delivered only if we commit
       return event
     })

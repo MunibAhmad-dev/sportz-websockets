@@ -83,7 +83,11 @@ curl localhost:8000/api/matches/1/events -H "Authorization: Bearer $EDITOR_TOKEN
   -d '{"kind":"kickoff","minute":0,"text":"And we are under way."}'
 ```
 
-The kinds are `kickoff`, `goal`, `no-goal` (the referee takes one back), `card`, `substitution`, `comment`, `half-time`, `second-half` and `full-time`. Impossible ones, like a goal at half-time, are refused. The other settings are in [.env.example](.env.example), and `GET /api/health` shows the numbers of the live side. It answers 503 when the database does not.
+The kinds are `kickoff`, `goal`, `no-goal` (the referee takes one back), `card`, `substitution`, `comment`, `half-time`, `second-half` and `full-time`. Impossible ones, like a goal at half-time, are refused.
+
+An editor on bad Wi-Fi may not know whether the goal arrived. Send an `Idempotency-Key` header with every event and repeat the request with the same key: it counts once, and the answer is the event that was saved the first time.
+
+The other settings are in [.env.example](.env.example), and `GET /api/health` shows the numbers of the live side. It answers 503 when the database does not.
 
 ## Where things are
 
