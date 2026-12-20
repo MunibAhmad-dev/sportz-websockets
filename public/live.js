@@ -47,6 +47,7 @@ export class LiveLine {
   }
 
   #connect() {
+    clearTimeout(this.#retry) // follow() may have been quicker than the planned retry
     this.#on.status('connecting')
     const ws = this.#ws = new WebSocket(this.#url)
     ws.onopen = () => {
