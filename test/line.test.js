@@ -105,3 +105,19 @@ test('a page that was away too long is given the score', async t => {
   const [, match, missed] = await got('snapshot')
   assert.deepEqual([match.seq, missed, line.seq], [20, 18, 20])
 })
+
+test('choosing another match while waiting to reconnect does not open a second line', async t => {
+  const server = await serve(t), { store } = server, way = await tunnel(t, server)
+  const a = await store.createMatch(teams), b = await store.createMatch(teams)
+  const { line, got, seqs, was } = page(t, way.url, { firstRetryMs: 200, longestRetryMs: 200 })
+  line.follow(a.id)
+  await got('subscribed')
+  way.cut()
+  await was('lost')
+  line.follow(b.id)
+  await got('subscribed', 2)
+  await new Promise(resolve => setTimeout(resolve, 300)) // the planned retry would have happened by now
+  await store.addEvent(b.id, comment('line 1'))
+  await got('event')
+  assert.deepEqual([server.live.stats().connections, way.dialled, seqs()], [1, 2, [1]])
+})
