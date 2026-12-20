@@ -32,3 +32,12 @@ test('badly formed input is refused', () => {
   }
   assert.throws(() => readMatch({ home: 'Rovers', away: ' rovers ' }), { code: 'bad_request' })
 })
+
+test('a goal can be taken back, but only one that was given', () => {
+  const start = [{ kind: 'kickoff' }, { kind: 'goal', team: 'home' }]
+  assert.deepEqual(run(...start, { kind: 'no-goal', team: 'home' }).score, { home: 0, away: 0 })
+  assert.deepEqual(run(...start, { kind: 'half-time' }, { kind: 'no-goal', team: 'home' }).score, { home: 0, away: 0 })
+  assert.throws(() => run(...start, { kind: 'no-goal', team: 'away' }), { code: 'not_now' })
+  assert.throws(() => run(...start, { kind: 'no-goal', team: 'home' }, { kind: 'no-goal', team: 'home' }), { code: 'not_now' })
+  assert.throws(() => readEvent({ kind: 'no-goal', minute: 1, text: 'x' }), { code: 'bad_request' })
+})
