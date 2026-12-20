@@ -44,3 +44,14 @@ test('bad requests get a clear answer', async t => {
   assert.equal(await status(`/api/matches/${id}/events`, { token, body: { kind: 'goal', team: 'home', minute: 1, text: 'GOAL!' } }), 409)
   assert.equal(await status('/api/nothing'), 404)
 })
+
+test('the health check tells the truth about the store', async t => {
+  const server = await serve(t)
+  const healthy = await call(server, '/api/health')
+  assert.deepEqual([healthy.status, (await healthy.json()).ok], [200, true])
+
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(server.store, 'check', async () => { throw new Error('gone') })
+  const sick = await call(server, '/api/health')
+  assert.deepEqual([sick.status, (await sick.json()).ok], [503, false])
+})

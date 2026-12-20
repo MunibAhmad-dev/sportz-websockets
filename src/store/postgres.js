@@ -88,6 +88,17 @@ export class PostgresStore extends EventEmitter {
     }
   }
 
+  /** Fails when the database does not answer in time. */
+  async check() {
+    let timer
+    const tooSlow = new Promise((_, reject) => { timer = setTimeout(reject, 2000, new Error('no answer from Postgres')) })
+    try {
+      await Promise.race([this.#pool.query('select 1'), tooSlow])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   async matches() {
     const { rows } = await this.#pool.query('select * from matches order by id desc limit 50')
     return rows.map(toMatch)
