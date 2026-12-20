@@ -11,6 +11,7 @@ const RULES = {
   'second-half': { from: ['half-time'], to: 'second-half' },
   'full-time': { from: ['second-half'], to: 'finished' },
   'goal': { from: PLAYING, team: true },
+  'no-goal': { from: [...PLAYING, 'half-time'], team: true }, // the referee takes one back, sometimes after the whistle
   'card': { from: PLAYING, team: true },
   'substitution': { from: [...PLAYING, 'half-time'], team: true },
 }
@@ -24,6 +25,10 @@ export function play(match, { kind, team, minute, text }, at = new Date()) {
 
   const score = { ...match.score }
   if (kind === 'goal') score[team] += 1
+  if (kind === 'no-goal') {
+    if (!score[team]) throw new Refused('not_now', `there is no goal to take back from the ${team} team`, 409)
+    score[team] -= 1
+  }
   const next = { ...match, score, minute, status: rule.to ?? match.status, seq: match.seq + 1 }
   return { match: next, event: { match: match.id, seq: next.seq, kind, team: team ?? null, minute, text, score, status: next.status, at: at.toISOString() } }
 }
