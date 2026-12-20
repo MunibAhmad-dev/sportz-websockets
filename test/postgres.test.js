@@ -43,3 +43,14 @@ test('events announced while the connection to Postgres was lost still arrive', 
   await until(() => client.events().length === 5, 'the events to arrive')
   assert.deepEqual(client.events().map(e => e.seq), numbers(1, 5))
 })
+
+test('a goal that reaches two servers at once counts once', options, async t => {
+  const [a, b] = [await serve(t, { databaseUrl }), await serve(t, { databaseUrl })]
+  const { id } = await a.store.createMatch(teams)
+  await a.store.addEvent(id, { kind: 'kickoff', minute: 0, text: 'off' })
+  const goal = { kind: 'goal', team: 'away', minute: 5, text: 'GOAL!' }
+  const answers = await Promise.all([a, b, a, b].map(server => server.store.addEvent(id, goal, 'goal-1')))
+  assert.deepEqual(answers.map(e => e.seq), [2, 2, 2, 2])
+  assert.deepEqual((await b.store.match(id)).score, { home: 0, away: 1 })
+  await assert.rejects(b.store.addEvent(id, { ...goal, minute: 6 }, 'goal-1'), { code: 'key_used' })
+})

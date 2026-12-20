@@ -24,3 +24,7 @@ create table if not exists events (
   at          timestamptz not null,
   primary key (match_id, seq)
 );
+
+-- Chosen by the editor's side, so that sending the same goal twice counts once.
+alter table events add column if not exists key text;
+create unique index if not exists events_key on events (match_id, key) where key is not null;

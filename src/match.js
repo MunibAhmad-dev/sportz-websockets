@@ -18,6 +18,18 @@ const RULES = {
 
 export const newMatch = (id, { home, away }) => ({ id, home, away, score: { home: 0, away: 0 }, minute: 0, status: 'scheduled', seq: 0 })
 
+/** The same request sent twice is answered with the first event. The same key on another event is a mistake. */
+export function sameAgain(event, { kind, team, minute, text }) {
+  if (event.kind === kind && event.team === (team ?? null) && event.minute === minute && event.text === text) return event
+  throw new Refused('key_used', 'this Idempotency-Key was already used for another event', 409)
+}
+
+export function readKey(value) {
+  if (value === undefined) return null
+  if (!/^[\x21-\x7e]{1,100}$/.test(value)) throw new Refused('bad_request', 'Idempotency-Key must be 1 to 100 letters, digits or signs, without spaces')
+  return value
+}
+
 /** Applies one event. Returns the match after it, and the event as it goes into the log. */
 export function play(match, { kind, team, minute, text }, at = new Date()) {
   const rule = RULES[kind]

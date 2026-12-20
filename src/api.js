@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
-import { readEvent, readMatch } from './match.js'
+import { readEvent, readKey, readMatch } from './match.js'
 import { Refused } from './refused.js'
 
 const at = path => fileURLToPath(new URL(path, import.meta.url))
@@ -40,7 +40,7 @@ export function createApi({ store, editorToken, liveStats }) {
     res.json(await store.eventsAfter(matchId(req), after, limit))
   })
   app.post('/api/matches', editorsOnly, async (req, res) => res.status(201).json(await store.createMatch(readMatch(req.body))))
-  app.post('/api/matches/:id/events', editorsOnly, async (req, res) => res.status(201).json(await store.addEvent(matchId(req), readEvent(req.body))))
+  app.post('/api/matches/:id/events', editorsOnly, async (req, res) => res.status(201).json(await store.addEvent(matchId(req), readEvent(req.body), readKey(req.headers['idempotency-key']))))
 
   app.use('/font', express.static(at('../node_modules/@fontsource/vt323/files'), { maxAge: '30d', index: false }))
   app.use(express.static(at('../public')))
