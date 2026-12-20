@@ -2,10 +2,10 @@
  * The browser's end of the line. It remembers the number of the last event it has, so whatever happens
  * to the connection, it can come back and ask for the rest.
  */
-const FIRST_RETRY_MS = 500, LONGEST_RETRY_MS = 15_000, CHECK_EVERY_MS = 10_000, ANSWER_WITHIN_MS = 5_000
+const TIMES = { firstRetryMs: 500, longestRetryMs: 15_000, checkEveryMs: 10_000, answerWithinMs: 5_000 }
 
 export class LiveLine {
-  #url; #on
+  #url; #on; #times
   #ws = null
   #match = null
   #seq = null         // last event we have, or null to start from now
@@ -15,8 +15,9 @@ export class LiveLine {
   #silence = null
   #cut = false
 
-  constructor(url, on) {
+  constructor(url, on, times = {}) {
     this.#url = url
+    this.#times = { ...TIMES, ...times } // tests make things happen quickly
     this.#on = on     // { status(name, detail), subscribed(match, missed), event(event), snapshot(match, missed), error(error) }
   }
 
@@ -51,7 +52,7 @@ export class LiveLine {
     ws.onopen = () => {
       this.#tries = 0
       this.#subscribe()
-      this.#check = setInterval(() => this.#askForLife(), CHECK_EVERY_MS)
+      this.#check = setInterval(() => this.#askForLife(), this.#times.checkEveryMs)
     }
     ws.onmessage = ({ data }) => {
       clearTimeout(this.#silence)
@@ -94,7 +95,7 @@ export class LiveLine {
   // A page cannot see the server's own pings, so it has to ask. A dead line can look open for minutes.
   #askForLife() {
     this.#send({ type: 'ping' })
-    this.#silence ??= setTimeout(() => this.#lost(), ANSWER_WITHIN_MS)
+    this.#silence ??= setTimeout(() => this.#lost(), this.#times.answerWithinMs)
   }
 
   #hangUp() {
@@ -110,7 +111,7 @@ export class LiveLine {
   #lost() {
     this.#hangUp()
     // A random wait, so that after a restart ten thousand pages do not all return in the same second.
-    const wait = Math.random() * Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** this.#tries++)
+    const wait = Math.random() * Math.min(this.#times.longestRetryMs, this.#times.firstRetryMs * 2 ** this.#tries++)
     this.#on.status('lost')
     this.#retry = setTimeout(() => this.#connect(), wait)
   }

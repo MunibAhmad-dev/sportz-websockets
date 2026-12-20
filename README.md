@@ -50,7 +50,7 @@ The 50 stuck clients had 3,219 KB waiting between them, which is the limit of 64
 - **Bad input.** Messages are limited in size and rate, and checked strictly. Ten refused messages end the connection.
 - **More than one server.** With Postgres, every server hears about every event through `LISTEN`/`NOTIFY`. If that connection drops, the gap in the numbers shows what was missed and it is read from the table.
 
-What the server promises here is tested with real sockets: see [live.test.js](test/live.test.js) and [postgres.test.js](test/postgres.test.js). The page's side, reconnecting in the browser, has no automatic test yet.
+What the server promises here is tested with real sockets: see [live.test.js](test/live.test.js), [postgres.test.js](test/postgres.test.js) and, for the page's side of the line, [line.test.js](test/line.test.js).
 
 ## Messages
 
