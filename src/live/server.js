@@ -3,6 +3,7 @@ import { Refused } from '../refused.js'
 import { Client } from './client.js'
 import { Hub } from './hub.js'
 import * as messages from './messages.js'
+import { networkOf } from './network.js'
 
 /** Accepts sockets on /live, keeps them honest, and gets rid of the dead ones. */
 export function createLiveServer({ http, store, limits, allowedOrigins = [], trustProxy = false }) {
@@ -12,7 +13,7 @@ export function createLiveServer({ http, store, limits, allowedOrigins = [], tru
   // Compression is off: it costs memory for every connection, and these messages are about 200 bytes.
   const wss = new WebSocketServer({ noServer: true, maxPayload: limits.maxMessageBytes, perMessageDeflate: false })
 
-  const addressOf = req => (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress
+  const addressOf = req => networkOf((trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress)
 
   // Browsers let any website open a socket to us, so the Origin header has to be checked by hand.
   function originAllowed({ headers: { origin, host } }) {
