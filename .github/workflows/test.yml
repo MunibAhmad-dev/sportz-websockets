@@ -22,3 +22,15 @@ jobs:
       - run: npm ci
       - run: npm test
         env: { TEST_DATABASE_URL: 'postgres://sportz@localhost:5432/sportz' }
+  two-servers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: docker compose up --build --detach --wait
+      - run: node scripts/two-servers.js
+      - if: failure()
+        run: docker compose logs

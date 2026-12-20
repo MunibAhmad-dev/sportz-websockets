@@ -70,6 +70,13 @@ An event carries the score after it, so a client never has to add up goals:
 {"type":"event","event":{"match":1,"seq":42,"kind":"goal","team":"home","minute":57,"text":"GOAL! Haris buries it in the far corner!","score":{"home":2,"away":1},"status":"second-half","at":"2026-12-20T12:00:00.000Z"}}
 ```
 
+## Two servers on your own machine
+
+```sh
+docker compose up --build --wait
+node scripts/two-servers.js   # posts to localhost:8001, watches on localhost:8002
+```
+
 ## Running a real match
 
 ```sh
