@@ -11,6 +11,7 @@ export class LiveLine {
   #seq = null         // last event we have, or null to start from now
   #tries = 0
   #retry = null
+  #waiting = false    // between two tries
   #check = null
   #silence = null
   #cut = false
@@ -34,6 +35,7 @@ export class LiveLine {
   /** Pulls the plug, and keeps it out until restore(). */
   cut() {
     this.#cut = true
+    this.#waiting = false
     clearTimeout(this.#retry)
     this.#hangUp()
     this.#on.status('cut')
@@ -46,7 +48,13 @@ export class LiveLine {
     this.#connect()
   }
 
+  /** Skips the rest of the wait. For when the page knows better, like a phone that has signal again. */
+  hurry() {
+    if (this.#waiting) this.#connect()
+  }
+
   #connect() {
+    this.#waiting = false
     clearTimeout(this.#retry) // follow() may have been quicker than the planned retry
     this.#on.status('connecting')
     const ws = this.#ws = new WebSocket(this.#url)
@@ -116,6 +124,7 @@ export class LiveLine {
     // A random wait, so that after a restart ten thousand pages do not all return in the same second.
     const wait = Math.random() * Math.min(this.#times.longestRetryMs, this.#times.firstRetryMs * 2 ** this.#tries++)
     this.#on.status('lost')
+    this.#waiting = true
     this.#retry = setTimeout(() => this.#connect(), wait)
   }
 }

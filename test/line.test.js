@@ -151,3 +151,24 @@ test('a server that hangs up straight away is called less and less often', async
   await new Promise(resolve => setTimeout(resolve, 800))
   assert.ok(calls >= 2 && calls <= 8, `called ${calls} times`) // 10, 20, 40 ... 320 ms apart
 })
+
+test('a page that hears the network is back does not sit out the wait', async t => {
+  const server = await serve(t), { store } = server, way = await tunnel(t, server)
+  const { id } = await store.createMatch(teams)
+  t.mock.method(Math, 'random', () => 1)
+  const { line, got, was } = page(t, way.url, { firstRetryMs: 60_000, longestRetryMs: 60_000 })
+  line.follow(id)
+  line.hurry() // nothing to hurry: the first call is already on its way
+  await got('subscribed')
+  line.hurry()
+  assert.equal(way.dialled, 1)
+  way.cut()
+  await was('lost')
+  line.hurry()
+  await got('subscribed', 2)
+  assert.equal(way.dialled, 2)
+  line.cut()
+  line.hurry()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(way.dialled, 2, 'a line that was cut on purpose stays cut')
+})

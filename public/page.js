@@ -73,6 +73,10 @@ async function findMatch() {
   setTimeout(findMatch, 3000)
 }
 
+// No reason to sit out the wait when the network is back or somebody looks at the page again.
+addEventListener('online', () => line.hurry())
+document.addEventListener('visibilitychange', () => { if (!document.hidden) line.hurry() })
+
 $('cut').onclick = () => line.cut()
 $('back').onclick = () => line.restore()
 $('replay').onclick = () => {
