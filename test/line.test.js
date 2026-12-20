@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { connect as dial, createServer } from 'node:net'
 import { test } from 'node:test'
+import { WebSocketServer } from 'ws'
 import { LiveLine } from '../public/live.js'
 import { comment, numbers, serve, teams, until } from './helpers.js'
 
@@ -136,4 +137,17 @@ test('a late answer about the previous match is ignored', async t => {
   await store.addEvent(b.id, comment('line 1'))
   await got('event')
   assert.equal(line.seq, 1)
+})
+
+test('a server that hangs up straight away is called less and less often', async t => {
+  let calls = 0
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+  server.on('connection', ws => { calls++; ws.close(1013, 'try again later') })
+  await new Promise(resolve => server.once('listening', resolve))
+  t.after(() => server.close())
+  t.mock.method(Math, 'random', () => 1) // always the longest wait
+  const { line } = page(t, `ws://127.0.0.1:${server.address().port}`, { firstRetryMs: 10, longestRetryMs: 10_000 })
+  line.follow(1)
+  await new Promise(resolve => setTimeout(resolve, 800))
+  assert.ok(calls >= 2 && calls <= 8, `called ${calls} times`) // 10, 20, 40 ... 320 ms apart
 })
