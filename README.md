@@ -108,3 +108,7 @@ public/live.js          the browser's end: reconnecting and catching up
 
 - A ping waits behind the bytes that are already on their way. A client that needs more than a minute for 64 KB is taken for dead and has to reconnect.
 - Postgres commits transactions with a `NOTIFY` one after another. That is plenty for football, but not for thousands of events a second.
+
+## Licence
+
+[ISC](LICENSE): use it for anything, keep the copyright line.
