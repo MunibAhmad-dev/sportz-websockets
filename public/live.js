@@ -75,7 +75,9 @@ export class LiveLine {
   #receive(message) {
     switch (message.type) {
       case 'subscribed': {
-        const { match } = message, missed = this.#seq === null ? 0 : Math.max(0, match.seq - this.#seq)
+        const { match } = message
+        if (match.id !== this.#match) return // an answer about the match before this one
+        const missed = this.#seq === null ? 0 : Math.max(0, match.seq - this.#seq)
         if (this.#seq === null || this.#seq > match.seq) this.#seq = match.seq
         this.#on.status('open')
         return this.#on.subscribed(match, missed)
