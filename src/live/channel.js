@@ -25,6 +25,7 @@ export class Channel {
   }
 
   async #load() {
+    await this.#store.follow(this.id)
     const match = await this.#store.match(this.id)
     const events = await this.#store.eventsAfter(this.id, Math.max(0, match.seq - this.#keep), this.#keep)
     this.match = match

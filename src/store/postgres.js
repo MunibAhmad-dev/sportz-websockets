@@ -4,18 +4,19 @@ import pg from 'pg'
 import { play, sameAgain } from '../match.js'
 import { Refused } from '../refused.js'
 
-const CHANNEL = 'sportz_events'
+const channelOf = id => `sportz_match_${Number(id)}`
 const toMatch = r => ({ id: r.id, home: r.home, away: r.away, score: { home: r.home_score, away: r.away_score }, minute: r.minute, status: r.status, seq: r.seq })
 const toEvent = r => ({ match: r.match_id, seq: r.seq, kind: r.kind, team: r.team, minute: r.minute, text: r.text, score: { home: r.home_score, away: r.away_score }, status: r.status, at: r.at.toISOString() })
 
 /**
  * Keeps matches in Postgres and lets several servers share them. Whichever server takes an event,
- * NOTIFY tells every server about it, this one included, so all of them broadcast the same way.
+ * NOTIFY tells every server that follows that match, this one included, so all of them broadcast the same way.
  */
 export class PostgresStore extends EventEmitter {
   #url
   #pool
   #listener = null
+  #following = new Set() // ids of the matches somebody here follows
   #closed = false
   #retry = null
 
@@ -43,7 +44,7 @@ export class PostgresStore extends EventEmitter {
   }
 
   async #listen() {
-    const client = new pg.Client({ connectionString: this.#url, keepAlive: true })
+    const client = new pg.Client({ connectionString: this.#url, keepAlive: true, application_name: 'sportz listener' })
     let lost = false
     const onLost = () => {
       if (lost || this.#closed) return
@@ -57,11 +58,23 @@ export class PostgresStore extends EventEmitter {
     this.#listener = client
     try {
       await client.connect()
-      await client.query(`listen ${CHANNEL}`)
+      for (const id of this.#following) await client.query(`listen ${channelOf(id)}`)
     } catch (error) {
       onLost()
       throw error
     }
+  }
+
+  /** Hear about a match. Wait for this before reading it, or an event in between would be missed. */
+  async follow(id) {
+    this.#following.add(id)
+    // Without a connection there is nothing to do: the next one listens for everything, and then says 'gap'.
+    await this.#listener.query(`listen ${channelOf(id)}`).catch(() => {})
+  }
+
+  unfollow(id) {
+    this.#following.delete(id)
+    this.#listener.query(`unlisten ${channelOf(id)}`).catch(() => {})
   }
 
   async #listenAgain() {
@@ -133,7 +146,7 @@ export class PostgresStore extends EventEmitter {
         `insert into events (match_id, seq, kind, team, minute, text, home_score, away_score, status, at, key)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [id, event.seq, event.kind, event.team, event.minute, event.text, score.home, score.away, event.status, event.at, key])
-      await db.query('select pg_notify($1, $2)', [CHANNEL, JSON.stringify(event)]) // delivered only if we commit
+      await db.query('select pg_notify($1, $2)', [channelOf(id), JSON.stringify(event)]) // delivered only if we commit
       return event
     })
   }

@@ -37,7 +37,7 @@ test('events announced while the connection to Postgres was lost still arrive', 
   const admin = new pg.Client({ connectionString: databaseUrl })
   await admin.connect()
   t.after(() => admin.end())
-  const { rowCount } = await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where query = 'listen sportz_events' and datname = current_database()`)
+  const { rowCount } = await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'sportz listener' and datname = current_database()`)
   assert.ok(rowCount >= 2)
   for (const n of numbers(1, 5)) await a.store.addEvent(id, comment(`line ${n}`)).catch(() => a.store.addEvent(id, comment(`line ${n}`)))
   await until(() => client.events().length === 5, 'the events to arrive')
@@ -53,4 +53,27 @@ test('a goal that reaches two servers at once counts once', options, async t => 
   assert.deepEqual(answers.map(e => e.seq), [2, 2, 2, 2])
   assert.deepEqual((await b.store.match(id)).score, { home: 0, away: 1 })
   await assert.rejects(b.store.addEvent(id, { ...goal, minute: 6 }, 'goal-1'), { code: 'key_used' })
+})
+
+test('a server hears only about the matches somebody there follows', options, async t => {
+  const [a, b] = [await serve(t, { databaseUrl }), await serve(t, { databaseUrl })]
+  const ours = await a.store.createMatch(teams), other = await a.store.createMatch(teams)
+  const heard = []
+  b.store.on('event', e => heard.push([e.match, e.seq]))
+  const client = await connect(t, b)
+  client.send({ type: 'subscribe', match: ours.id })
+  await client.got('subscribed')
+  await a.store.addEvent(other.id, comment('not for us'))
+  await a.store.addEvent(ours.id, comment('line 1'))
+  await client.got('event')
+
+  client.send({ type: 'unsubscribe', match: ours.id })
+  await client.got('unsubscribed')
+  await a.store.addEvent(ours.id, comment('line 2'))
+  client.send({ type: 'subscribe', match: ours.id, after: 1 })
+  await client.got('event', 2)
+  await a.store.addEvent(ours.id, comment('line 3'))
+  await client.got('event', 3)
+  assert.deepEqual(client.events().map(e => e.seq), [1, 2, 3])
+  assert.deepEqual(heard, [[ours.id, 1], [ours.id, 3]])
 })

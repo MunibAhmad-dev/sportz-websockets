@@ -53,6 +53,8 @@ export class Hub {
   #release(client, channel) {
     client.unfollow(channel)
     channel.followers.delete(client)
-    if (!channel.followers.size && this.#channels.get(channel.id) === channel) this.#channels.delete(channel.id)
+    if (channel.followers.size || this.#channels.get(channel.id) !== channel) return
+    this.#channels.delete(channel.id)
+    this.#store.unfollow(channel.id)
   }
 }
