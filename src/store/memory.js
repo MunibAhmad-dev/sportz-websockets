@@ -15,6 +15,8 @@ export class MemoryStore extends EventEmitter {
   async open() {}
   async close() {}
   async check() {}
+  async follow() {}
+  unfollow() {}
 
   #find(id) {
     const found = this.#matches.get(id)

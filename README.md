@@ -48,7 +48,7 @@ The 50 stuck clients had 3,219 KB waiting between them, which is the limit of 64
 - **Coming back politely.** Pages wait a random, growing time before they reconnect, so a restart does not bring everyone back in the same second.
 - **Strangers.** Browsers let any website open a WebSocket to any server, so the `Origin` header is checked before the connection is accepted.
 - **Bad input.** Messages are limited in size and rate, and checked strictly. Ten refused messages end the connection.
-- **More than one server.** With Postgres, every server hears about every event through `LISTEN`/`NOTIFY`. If that connection drops, the gap in the numbers shows what was missed and it is read from the table.
+- **More than one server.** With Postgres, a server hears through `LISTEN`/`NOTIFY` about the matches somebody there follows, and no others. If that connection drops, the gap in the numbers shows what was missed and it is read from the table.
 
 What the server promises here is tested with real sockets: see [live.test.js](test/live.test.js), [postgres.test.js](test/postgres.test.js) and, for the page's side of the line, [line.test.js](test/line.test.js).
 
@@ -107,4 +107,4 @@ public/live.js          the browser's end: reconnecting and catching up
 ## Limits I know about
 
 - A ping waits behind the bytes that are already on their way. A client that needs more than a minute for 64 KB is taken for dead and has to reconnect.
-- Every server hears every event, even for matches nobody there follows. That is fine for dozens of matches and wrong for thousands.
+- Postgres commits transactions with a `NOTIFY` one after another. That is plenty for football, but not for thousands of events a second.
