@@ -121,3 +121,19 @@ test('choosing another match while waiting to reconnect does not open a second l
   await got('event')
   assert.deepEqual([server.live.stats().connections, way.dialled, seqs()], [1, 2, [1]])
 })
+
+test('a late answer about the previous match is ignored', async t => {
+  const server = await serve(t), { store } = server
+  const a = await store.createMatch(teams), b = await store.createMatch(teams)
+  for (const n of numbers(1, 9)) await store.addEvent(a.id, comment(`line ${n}`))
+  const { line, got, all } = page(t, `ws://127.0.0.1:${server.port}/live`)
+  line.follow(b.id)
+  await got('subscribed')
+  line.follow(a.id)
+  line.follow(b.id) // changed their mind before the answer came
+  await until(() => all('subscribed').some(([, match], i) => i && match.id === b.id), 'the second answer')
+  assert.deepEqual(all('subscribed').map(([, match]) => match.id), [b.id, b.id])
+  await store.addEvent(b.id, comment('line 1'))
+  await got('event')
+  assert.equal(line.seq, 1)
+})
