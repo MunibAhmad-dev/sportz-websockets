@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sportz 302</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%2300f' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ff0' d='M2 1h5v1H2zM1 2h1v1H1zM2 3h4v1H2zM6 4h1v2H6zM1 6h5v1H1z'/%3E%3C/svg%3E">
+<link rel="preload" href="/font/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/page.css">
+<main>
+  <header><span>P302</span><span>SPORTZ</span><span id="date"></span><span id="time"></span></header>
+  <h1 aria-label="Sportz"><svg viewBox="0 0 35 5" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h4v1h-4zM0 1h1v1h-1zM1 2h3v1h-3zM4 3h1v1h-1zM0 4h4v1h-4zM6 0h4v1h-4zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h4v1h-4zM6 3h1v1h-1zM6 4h1v1h-1zM13 0h3v1h-3zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM16 3h1v1h-1zM13 4h3v1h-3zM18 0h4v1h-4zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h4v1h-4zM18 3h1v1h-1zM21 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM24 0h5v1h-5zM26 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM26 4h1v1h-1zM30 0h5v1h-5zM33 1h1v1h-1zM32 2h1v1h-1zM31 3h1v1h-1zM30 4h5v1h-5z"/></svg></h1>
+  <section class="score" aria-label="Score">
+    <b id="home">&nbsp;</b><strong id="score">-</strong><b id="away">&nbsp;</b>
+    <span id="clock">LOOKING FOR A MATCH</span>
+  </section>
+  <ol id="log" role="log" aria-label="Commentary, newest first" tabindex="0"></ol>
+  <p id="line" role="status">CALLING THE SERVER</p>
+  <nav aria-label="What you can do">
+    <button id="cut">Cut my line</button>
+    <button id="back" disabled>Reconnect</button>
+    <button id="replay">Replay</button>
+    <a href="https://github.com/MunibAhmad-dev/sportz-websockets">Code</a>
+  </nav>
+</main>
+<script type="module" src="/page.js"></script>
+</html>
