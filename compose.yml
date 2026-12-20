@@ -1,0 +1,23 @@
+# Two servers, one Postgres: post a goal to one and watch it on the other.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: dev # not reachable from outside
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 15
+
+  first: &server
+    build: .
+    ports: ['127.0.0.1:8001:8000']
+    environment:
+      DATABASE_URL: postgres://postgres:dev@postgres:5432/postgres
+      EDITOR_TOKEN: ${EDITOR_TOKEN:-dev}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  second:
+    <<: *server
+    ports: ['127.0.0.1:8002:8000']
