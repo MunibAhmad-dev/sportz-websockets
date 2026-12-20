@@ -51,7 +51,6 @@ export class LiveLine {
     this.#on.status('connecting')
     const ws = this.#ws = new WebSocket(this.#url)
     ws.onopen = () => {
-      this.#tries = 0
       this.#subscribe()
       this.#check = setInterval(() => this.#askForLife(), this.#times.checkEveryMs)
     }
@@ -79,6 +78,7 @@ export class LiveLine {
         if (match.id !== this.#match) return // an answer about the match before this one
         const missed = this.#seq === null ? 0 : Math.max(0, match.seq - this.#seq)
         if (this.#seq === null || this.#seq > match.seq) this.#seq = match.seq
+        this.#tries = 0 // only now: a server in trouble may accept the line and hang up at once
         this.#on.status('open')
         return this.#on.subscribed(match, missed)
       }
