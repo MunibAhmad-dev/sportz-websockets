@@ -28,7 +28,10 @@ export function createApi({ store, editorToken, liveStats }) {
     next()
   }
 
-  app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), memoryMb: Math.round(process.memoryUsage().rss / 1e6), live: liveStats() }))
+  app.get('/api/health', async (req, res) => {
+    const ok = await store.check().then(() => true, error => { console.error('health:', error.message); return false })
+    res.status(ok ? 200 : 503).json({ ok, uptime: Math.round(process.uptime()), memoryMb: Math.round(process.memoryUsage().rss / 1e6), live: liveStats() })
+  })
   app.get('/api/matches', async (req, res) => res.json(await store.matches()))
   app.get('/api/matches/:id', async (req, res) => res.json(await store.match(matchId(req))))
   app.get('/api/matches/:id/events', async (req, res) => {
